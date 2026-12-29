@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sos-matlab"
-version = "0.20.4"
+version = "0.20.5"
 description = "SoS Notebook extension for MATLAB and Octave"
 readme = "README.md"
 requires-python = ">=3.8"
