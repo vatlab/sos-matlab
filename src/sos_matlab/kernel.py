@@ -5,6 +5,7 @@
 
 import csv
 import os
+import re
 import tempfile
 from collections.abc import Sequence
 
@@ -27,6 +28,19 @@ path(path, {os.path.split(__file__)[0]!r})
 '''
 
 
+def _Matlab_string(value):
+    """Return a MATLAB/Octave expression that evaluates to the string ``value``.
+
+    Single quoted strings have no backslash escapes. Quotes are doubled, and
+    control characters are added with char().
+    """
+    parts = [
+        f'char({ord(part)})' if re.fullmatch(r'[\x00-\x1f\x7f]', part) else "'" + part.replace("'", "''") + "'"
+        for part in re.split(r'([\x00-\x1f\x7f])', value)
+    ]
+    return parts[0] if len(parts) == 1 else '[' + ','.join(parts) + ']'
+
+
 class sos_MATLAB:
     supported_kernels = {'MATLAB': ['imatlab', 'matlab'], 'Octave': ['octave']}
     background_color = {'MATLAB': '#8ee7f1', 'Octave': '#dff8fb'}
@@ -45,7 +59,9 @@ class sos_MATLAB:
         #  by the Matlab kernel.
         if isinstance(obj, bool):
             return 'true' if obj else 'false'
-        if isinstance(obj, (int, float, str, complex)):
+        if isinstance(obj, str):
+            return _Matlab_string(obj)
+        if isinstance(obj, (int, float, complex)):
             return repr(obj)
         if isinstance(obj, Sequence):
             if len(obj) == 0:

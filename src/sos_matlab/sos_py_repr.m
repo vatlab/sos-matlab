@@ -58,18 +58,18 @@ if isnumeric(obj)
 elseif ischar(obj) && size(obj, 1) > 1
     repr = '[';
     for i = 1:size(obj, 1)
-        repr = strcat(repr, 'r"""', (obj(i, :)), '""",');
+        repr = [repr, py_string(obj(i, :)), ','];
     end
     repr = strcat(repr,']');
 % string
 elseif ischar(obj)
-    repr =strcat('r"""',obj,'"""');
+    repr = py_string(obj);
 % structure
 elseif isstruct(obj)
     fields = fieldnames(obj);
     repr = '{';
     for i = 1:numel(fields)
-        repr = strcat(repr, '"', fields{i}, '":', sos_py_repr(obj.(fields{i})), ',');
+        repr = [repr, py_string(fields{i}), ':', sos_py_repr(obj.(fields{i})), ','];
     end
     repr = strcat(repr, '}');
 
@@ -114,4 +114,14 @@ elseif istable(obj)
         % matlab to Python as string "Unsupported datatype"
         repr = 'Unsupported datatype';
     end
+end
+
+% Python expression for a string. The content is hex encoded because the result
+% is passed to eval() in SoS, so no character of the data may appear in it.
+function [repr] = py_string(s)
+hex = '';
+if ~isempty(s)
+    hex = sprintf('%02x', unicode2native(s, 'UTF-8'));
+end
+repr = ['bytes.fromhex(''', hex, ''').decode()'];
 end
